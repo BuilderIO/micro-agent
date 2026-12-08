@@ -4,11 +4,23 @@ import { readFile } from 'fs/promises';
 import { blue } from 'kolorist';
 import { RunOptions } from './run';
 import { systemPrompt } from './systemPrompt';
+import { KnownError } from './error';
 
 export async function generate(options: RunOptions) {
+  if (!options.testFile) {
+    throw new KnownError(
+      'No test file was found. Use --test-file <path> to provide one for code generation.'
+    );
+  }
+
+  const testCode = await readFile(options.testFile, 'utf-8').catch((error) => {
+    if (error.code === 'ENOENT') {
+      throw new KnownError(`Test file "${options.testFile}" was not found.`);
+    }
+    throw error;
+  });
   const prompt = await readFile(options.promptFile, 'utf-8').catch(() => '');
   const priorCode = await readFile(options.outputFile, 'utf-8').catch(() => '');
-  const testCode = await readFile(options.testFile, 'utf-8');
 
   const packageJson = await readFile('package.json', 'utf-8').catch(() => '');
 
